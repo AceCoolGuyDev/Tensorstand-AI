@@ -1,0 +1,10 @@
+*
+!LICENSE
+!pyproject.toml
+!uv.lock
+!tensorstand/
+!tensorstand/**
+**/__pycache__/
+**/.env*
+**/*.key
+**/*.pem
