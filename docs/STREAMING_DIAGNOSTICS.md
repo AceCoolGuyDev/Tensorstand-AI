@@ -80,19 +80,32 @@ iterating quietly at an incomplete EOF, including after a finish chunk.
 
 ## Run the offline demo
 
-Run this command from the checkout after installing the locked development
-dependencies. [Development checks](../CONTRIBUTING.md#checks-and-tests)
+Follow [Clone and install](../README.md#clone-and-install), then run these two
+cases from the repository root. The demo runs offline after dependency setup
+and uses a fake provider with synthetic credentials.
 
 ```sh
-uv run --offline --locked python -m pytest -q -s tests/test_openai_streaming.py::test_offline_stream_diagnostics_demo
+uv run --offline --locked python -m pytest -q -s tests/test_openai_streaming.py::test_offline_stream_diagnostics_demo -k "completed or stalled"
 ```
 
-The test injects a fake upstream and prints the client-side status and ID,
-followed by the matching sanitized terminal JSON. It exercises a completed
-stream, a provider 429, a deadline after seven forwarded chunks, and an ASGI
-client disconnect after four chunks. Every case asserts one attempt and one
-terminal event. The fixture uses synthetic credentials and runs without a
-network dependency. [Streaming test suite](../tests/test_openai_streaming.py)
+The demo prints the client's status and request ID, then the matching terminal
+JSON log. Here are selected fields from a run, with shortened IDs.
+
+```text
+{"case": "completed", "client_status": 200, "client_request_id": "req_987a..."}
+{"event": "request.completed", "request_id": "req_987a...", "status_code": 200,
+ "stream_outcome": "completed", "chunks_forwarded": 4}
+
+{"case": "stalled", "client_status": 200, "client_request_id": "req_810b..."}
+{"event": "request.failed", "request_id": "req_810b...", "status_code": 200,
+ "stream_outcome": "incomplete", "chunks_forwarded": 7,
+ "error_code": "UPSTREAM_TIMEOUT", "phase": "upstream_deadline"}
+```
+
+Match each `client_request_id` to the `request_id` in the log. The completed
+stream reaches the SSE `[DONE]` marker. The deliberately stalled stream forwards
+seven chunks before the total request deadline expires. Both clients receive
+HTTP 200. [Streaming test suite](../tests/test_openai_streaming.py)
 
 ## Privacy and limits
 

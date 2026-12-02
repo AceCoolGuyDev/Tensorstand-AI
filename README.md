@@ -1,39 +1,57 @@
 # Tensorstand AI
 
-Tensorstand is a self-hosted AI gateway for text chat completions. It exposes
-an OpenAI-compatible endpoint for OpenAI text completions and streaming, with
-optional Anthropic text completions. Local diagnostics correlate requests,
-timings, and normalized provider errors by request ID.
+Your chat client receives HTTP 200 and starts rendering an answer. Then the
+text cuts off mid-sentence. You need to know how far the stream got and why it
+stopped.
 
-Tensorstand is an experimental developer preview for evaluation on a trusted
-local host. [Gateway security guide](docs/SECURITY.md)
+Tensorstand is a self-hosted gateway for text chat completions. Its
+OpenAI-compatible endpoint serves OpenAI JSON and streaming responses, with
+optional Anthropic JSON responses. Match the `X-Tensorstand-Request-ID` response
+header to a local log entry to see the request's outcome, timing, and any error.
+
+## Why an AI stream can fail after HTTP 200
+
+The gateway sends HTTP 200 when the streaming response opens. It records the
+terminal outcome when the stream ends.
+
+| Stream | Client status | Tensorstand diagnostic |
+| --- | --- | --- |
+| Valid finish followed by `[DONE]` | HTTP 200 | `stream_outcome=completed` |
+| Provider stalls after sending text | HTTP 200 | `stream_outcome=incomplete` with `UPSTREAM_TIMEOUT` |
+
+[Run the offline demo](docs/STREAMING_DIAGNOSTICS.md#run-the-offline-demo) with
+Python and uv. It uses a fake provider and synthetic credentials, so it makes
+zero provider calls.
+
+This developer preview is intended for evaluation on a trusted local host.
+[Gateway security guide](docs/SECURITY.md)
 
 ## Quickstart
 
 Install Git and uv. Tensorstand requires Python 3.12 or newer, which uv can
-install. For the Compose setup, start a local Docker engine with the Compose
-plugin. To send a live request, use an OpenAI project API key and a model your
-project can access for text Chat Completions. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
+install. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
 
 ### Choose your shell
 
-- **Windows PowerShell.** Use the PowerShell blocks below and run Docker
-  Desktop in Linux container mode.
-- **WSL.** Use WSL 2 with Docker Desktop integration for your distribution.
-  Run the Bash blocks in WSL and clone into your Linux home directory.
+- **Windows PowerShell.** Use the PowerShell blocks below. For Compose, run
+  Docker Desktop in Linux container mode.
+- **WSL.** Use the Bash blocks in WSL 2 and clone into your Linux home
+  directory. For Compose, enable Docker Desktop integration for your distribution.
   [Docker Desktop WSL setup](https://docs.docker.com/desktop/features/wsl/)
-- **macOS or Linux.** Start your local Docker engine and use the Bash blocks.
+- **macOS or Linux.** Use the Bash blocks below.
 
-On this repository's GitHub page, select **Code** and copy the HTTPS URL.
-Use it in place of `REPOSITORY_URL` below to clone and install the locked dependencies.
+### Clone and install
 
 ```sh
-git clone REPOSITORY_URL Tensorstand-public
-cd Tensorstand-public
+git clone https://github.com/AceCoolGuyDev/Tensorstand-AI.git
+cd Tensorstand-AI
 uv sync --locked
 ```
 
 ### Configure local credentials
+
+To send live requests, use an OpenAI project API key and a model your project
+can access for text Chat Completions.
 
 Run the block for your shell from the checkout. It creates `.env` if needed
 and generates a gateway key from 32 random bytes. Keep the plaintext key in
@@ -71,6 +89,9 @@ plaintext gateway key in your client secret store if you want to reuse it.
 [Credential storage and rotation](docs/SECURITY.md#key-generation-and-rotation)
 
 ### Start with Docker Compose
+
+Start a local Docker engine with the Compose plugin, then run the following
+commands from the checkout.
 
 ```sh
 docker compose config --quiet
