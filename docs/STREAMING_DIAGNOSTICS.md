@@ -69,6 +69,7 @@ disconnect leaves provider billing uncertain. [Full schema and phases](ARCHITECT
 | --- | --- |
 | HTTP 429, `failed_before_headers`, `UPSTREAM_RATE_LIMITED`, zero chunks | The provider rate-limited the request before SSE opened. The provider's status is available. Retry cost is unknown. |
 | HTTP 200, `incomplete`, TTFT omitted | SSE opened without a successful text handoff. A role chunk may already have been sent. Provider work is unknown. |
+| HTTP 200, `incomplete`, `UPSTREAM_CONNECTION_FAILED` | The provider connection failed after SSE opened. TTFT and chunk count describe the partial response. |
 | HTTP 200, `incomplete`, seven chunks, `UPSTREAM_TIMEOUT` | Seven supported events were handed off before a timeout. TTFT identifies whether any contained text. The error can describe a read stall or the overall deadline, depending on `phase`. |
 | `client_disconnected` and `CLIENT_DISCONNECTED` | The gateway observed the downstream consumer leave and unwound the upstream attempt. The record can show what was sent or observed before that signal. |
 | `incomplete`, `UPSTREAM_INVALID_RESPONSE`, `upstream_response` | An upstream event violated the streaming contract. The count and last valid event show prior progress. The raw event stays private. |
@@ -80,32 +81,18 @@ iterating quietly at an incomplete EOF, including after a finish chunk.
 
 ## Run the offline demo
 
-Follow [Clone and install](../README.md#clone-and-install), then run these two
-cases from the repository root. The demo runs offline after dependency setup
-and uses a fake provider with synthetic credentials.
+Install the locked dependencies, then run the example from the repository root.
+The demo uses a fake provider with synthetic credentials.
+[Clone and install](../README.md#clone-and-install)
 
 ```sh
-uv run --offline --locked python -m pytest -q -s tests/test_openai_streaming.py::test_offline_stream_diagnostics_demo -k "completed or stalled"
+uv run --offline --locked python examples/streaming-diagnostics/run_demo.py
 ```
 
-The demo prints the client's status and request ID, then the matching terminal
-JSON log. Here are selected fields from a run, with shortened IDs.
-
-```text
-{"case": "completed", "client_status": 200, "client_request_id": "req_987a..."}
-{"event": "request.completed", "request_id": "req_987a...", "status_code": 200,
- "stream_outcome": "completed", "chunks_forwarded": 4}
-
-{"case": "stalled", "client_status": 200, "client_request_id": "req_810b..."}
-{"event": "request.failed", "request_id": "req_810b...", "status_code": 200,
- "stream_outcome": "incomplete", "chunks_forwarded": 7,
- "error_code": "UPSTREAM_TIMEOUT", "phase": "upstream_deadline"}
-```
-
-Match each `client_request_id` to the `request_id` in the log. The completed
-stream reaches the SSE `[DONE]` marker. The deliberately stalled stream forwards
-seven chunks before the total request deadline expires. Both clients receive
-HTTP 200. [Streaming test suite](../tests/test_openai_streaming.py)
+Match each `Response ID` to the `Log ID` from the gateway's terminal record.
+The example shows a completed stream, a provider disconnect after HTTP 200,
+and a provider rate limit before streaming starts.
+[Demo walkthrough](../examples/streaming-diagnostics/README.md)
 
 ## Privacy and limits
 
