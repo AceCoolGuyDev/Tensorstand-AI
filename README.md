@@ -9,7 +9,7 @@ OpenAI-compatible endpoint serves OpenAI JSON and streaming responses, with
 optional Anthropic JSON responses. Match the `X-Tensorstand-Request-ID` response
 header to a local log entry to see the request's outcome, timing, and any error.
 
-## Why an AI stream can fail after HTTP 200
+## Why HTTP 200 doesn't mean your AI request succeeded
 
 The gateway sends HTTP 200 when the streaming response opens. It records the
 terminal outcome when the stream ends.
@@ -17,11 +17,18 @@ terminal outcome when the stream ends.
 | Stream | Client status | Tensorstand diagnostic |
 | --- | --- | --- |
 | Valid finish followed by `[DONE]` | HTTP 200 | `stream_outcome=completed` |
-| Provider stalls after sending text | HTTP 200 | `stream_outcome=incomplete` with `UPSTREAM_TIMEOUT` |
+| Provider disconnects after sending text | HTTP 200 | `stream_outcome=incomplete` with `UPSTREAM_CONNECTION_FAILED` |
+| Provider rate-limits before streaming | HTTP 429 | `stream_outcome=failed_before_headers` with `UPSTREAM_RATE_LIMITED` |
 
-[Run the offline demo](docs/STREAMING_DIAGNOSTICS.md#run-the-offline-demo) with
-Python and uv. It uses a fake provider and synthetic credentials, so it makes
-zero provider calls.
+Run all three cases from the repository root after installing the locked
+dependencies. The demo needs no API key and makes zero provider calls.
+[Setup](#clone-and-install) · [Demo walkthrough](examples/streaming-diagnostics/README.md)
+
+```sh
+uv run --offline --locked python examples/streaming-diagnostics/run_demo.py
+```
+
+![Terminal capture of the three streaming diagnostics cases](examples/streaming-diagnostics/demo.gif)
 
 This developer preview is intended for evaluation on a trusted local host.
 [Gateway security guide](docs/SECURITY.md)
