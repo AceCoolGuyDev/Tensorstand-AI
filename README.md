@@ -20,8 +20,9 @@ terminal outcome when the stream ends.
 | Provider disconnects after sending text | HTTP 200 | `stream_outcome=incomplete` with `UPSTREAM_CONNECTION_FAILED` |
 | Provider rate-limits before streaming | HTTP 429 | `stream_outcome=failed_before_headers` with `UPSTREAM_RATE_LIMITED` |
 
-Run all three cases from the repository root after installing the locked
-dependencies. The demo needs no API key and makes zero provider calls.
+Run these cases and the interrupted tool-call demonstration from the repository
+root after installing the locked dependencies. The demo needs no API key and
+makes zero provider calls. The tool-call examples use a fixture decoder.
 [Setup](#clone-and-install) · [Demo walkthrough](examples/streaming-diagnostics/README.md)
 
 ```sh
