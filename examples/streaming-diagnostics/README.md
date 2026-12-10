@@ -54,9 +54,10 @@ text-only API and shows its rejection of tool data. [Public streaming contract](
 
 The reference client buffers the single call and requires both the tool finish
 and a dispatched final `[DONE]` before invoking its allowlisted in-memory
-function. It also requires a valid call identity, strictly parsed JSON, and
-arguments that pass the tool schema. Gateway completion describes SSE handoff.
-The client owns the execution decision. [OpenAI tool-call chunk fields](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events)
+function. It requires a stable completion ID, a valid call identity, strictly
+parsed JSON, and arguments that pass the tool schema. Gateway completion
+describes SSE handoff. The client owns the execution decision.
+[OpenAI tool-call chunk fields](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events)
 
 Tool runs print fragment counts, validation results, and execution counts.
 Gateway records and console output omit the synthetic argument value. The run

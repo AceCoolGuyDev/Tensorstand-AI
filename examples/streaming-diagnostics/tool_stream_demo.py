@@ -96,11 +96,16 @@ def receive_tool_call(
     fragments: list[str] = []
     finish = None
     call_id = None
+    completion_id = None
     for frame in frames[:-1] if done else frames:
         try:
-            (choice,) = OpenAIChunk.model_validate(decode_json(frame), strict=True).choices
+            chunk = OpenAIChunk.model_validate(decode_json(frame), strict=True)
+            (choice,) = chunk.choices
         except (ValueError, RecursionError):
             raise ValueError("Invalid tool stream frame.") from None
+        if not chunk.id or (completion_id is not None and chunk.id != completion_id):
+            raise ValueError("Invalid tool stream completion identity.")
+        completion_id = chunk.id
         if choice.index != 0 or finish is not None:
             raise ValueError("Unexpected tool stream sequence.")
         finish = choice.finish_reason

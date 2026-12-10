@@ -136,3 +136,20 @@ def test_reference_client_dispatches_only_the_allowlisted_tool(
     with pytest.raises(ValueError, match="Tool is outside the demo allowlist"):
         tool_demo.receive_tool_call(frames, executions.append)
     assert executions == []
+
+
+def test_reference_client_rejects_a_finish_from_another_completion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.syspath_prepend(str(DEMO_DIR))
+    tool_demo = import_module("tool_stream_demo")
+    collect_sse = import_module("run_demo").collect_sse
+    frames = asyncio.run(collect_sse(b"".join(tool_demo.tool_call_frames())))
+    finish = json.loads(frames[-2])
+    finish["id"] = "chatcmpl_different"
+    frames[-2] = json.dumps(finish).encode()
+    executions: list[object] = []
+
+    with pytest.raises(ValueError, match="Invalid tool stream completion identity"):
+        tool_demo.receive_tool_call(frames, executions.append)
+    assert executions == []
