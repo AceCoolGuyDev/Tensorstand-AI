@@ -91,8 +91,11 @@ uv run --offline --locked python examples/streaming-diagnostics/run_demo.py
 
 Match each `Response ID` to the `Log ID` from the gateway's terminal record.
 The example shows a completed stream, a provider disconnect after HTTP 200,
-and a provider rate limit before streaming starts.
-[Demo walkthrough](../examples/streaming-diagnostics/README.md)
+and a provider rate limit before streaming starts. The tool-call cases use
+a fixture decoder to show the diagnostics for completed and interrupted
+argument streams. They also replay the fixture with the public text-only
+decoder, which rejects tool data.
+[Tool-call walkthrough and reference client](../examples/streaming-diagnostics/README.md#interrupted-tool-arguments)
 
 ## Privacy and limits
 
